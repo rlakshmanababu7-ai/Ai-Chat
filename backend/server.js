@@ -184,9 +184,9 @@ app.post('/api/chat', upload.single('image'), async (req, res) => {
     };
 
     // Call NVIDIA API with streaming enabled
-    // Create AbortController with 60 second timeout
+    // Create AbortController with 180 second (3 min) timeout
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000);
+    const timeoutId = setTimeout(() => controller.abort(), 180000);
 
     const response = await fetch(NVIDIA_API_URL, {
       method: 'POST',
@@ -197,6 +197,8 @@ app.post('/api/chat', upload.single('image'), async (req, res) => {
       body: JSON.stringify(requestBody),
       signal: controller.signal
     }).finally(() => clearTimeout(timeoutId));
+
+    console.log('NVIDIA API Response Status:', response.status);
 
     // Handle API errors
     if (!response.ok) {
@@ -310,9 +312,18 @@ app.post('/api/chat', upload.single('image'), async (req, res) => {
 
   } catch (error) {
     console.error('Server Error:', error);
+    console.error('Error code:', error.code);
+    console.error('Error message:', error.message);
 
     // If headers haven't been sent yet, return JSON error
     if (!res.headersSent) {
+      // Handle abort/timeout errors
+      if (error.name === 'AbortError' || error.code === 'ABORT_ERR') {
+        return res.status(408).json({
+          success: false,
+          message: 'Request timeout - NVIDIA API took too long to respond. Please try again.'
+        });
+      }
       return res.status(500).json({
         success: false,
         message: error.message || 'Internal server error'
