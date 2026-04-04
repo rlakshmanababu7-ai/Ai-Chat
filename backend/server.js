@@ -170,6 +170,8 @@ app.post('/api/chat', upload.single('image'), async (req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
+    res.setHeader('Transfer-Encoding', 'chunked');
+    res.flushHeaders(); // Flush headers immediately to start streaming
 
     // Prepare the API request body
     const requestBody = {
@@ -182,9 +184,9 @@ app.post('/api/chat', upload.single('image'), async (req, res) => {
     };
 
     // Call NVIDIA API with streaming enabled
-    // Create AbortController with 120 second timeout
+    // Create AbortController with 60 second timeout
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 120000);
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     const response = await fetch(NVIDIA_API_URL, {
       method: 'POST',
@@ -287,8 +289,10 @@ app.post('/api/chat', upload.single('image'), async (req, res) => {
               const token = parsed.choices?.[0]?.delta?.content;
               if (token) {
                 fullResponse += token;
-                // Send token to the client
+                // Send token to the client immediately
                 res.write(`data: ${JSON.stringify({ token })}\n\n`);
+                // Flush data immediately for real-time streaming (if available)
+                if (res.flush) res.flush();
               }
             } catch (parseError) {
               // Skip malformed JSON lines (common in streaming)
