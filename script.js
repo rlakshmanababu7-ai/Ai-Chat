@@ -31,7 +31,7 @@ let chatHistory = [];             // Array of chat objects for sidebar history
 let currentChatId = null;         // ID of the active chat
 
 // Backend API URL — adjust if your backend runs on a different port
-const API_BASE = 'http://localhost:3000';
+const API_BASE = 'https://ai-chat-backend-aiyd.onrender.com';
 
 // ===================================
 // 🎨 Initialize Application
