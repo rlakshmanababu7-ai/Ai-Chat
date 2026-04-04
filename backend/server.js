@@ -182,14 +182,19 @@ app.post('/api/chat', upload.single('image'), async (req, res) => {
     };
 
     // Call NVIDIA API with streaming enabled
+    // Create AbortController with 120 second timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 120000);
+
     const response = await fetch(NVIDIA_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${NVIDIA_API_KEY}`
       },
-      body: JSON.stringify(requestBody)
-    });
+      body: JSON.stringify(requestBody),
+      signal: controller.signal
+    }).finally(() => clearTimeout(timeoutId));
 
     // Handle API errors
     if (!response.ok) {
