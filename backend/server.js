@@ -79,7 +79,7 @@ const upload = multer({
 // ===================================
 const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY;
 const NVIDIA_API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
-const AI_MODEL = 'qwen/qwen3.5-122b-a10b';
+const AI_MODEL = 'mistralai/mixtral-8x7b-instruct-v0.1';
 
 // ===================================
 // 💬 Chat History (in-memory for simplicity)
@@ -178,15 +178,15 @@ app.post('/api/chat', upload.single('image'), async (req, res) => {
       model: AI_MODEL,
       messages: conversationHistory,
       temperature: 0.7,
-      max_tokens: 4096,
+      max_tokens: 1500,
       top_p: 0.9,
       stream: true // Enable streaming for faster response
     };
 
     // Call NVIDIA API with streaming enabled
-    // Create AbortController with 180 second (3 min) timeout
+    // Create AbortController with 30 second timeout (Mixtral is fast)
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 180000);
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
 
     const response = await fetch(NVIDIA_API_URL, {
       method: 'POST',
